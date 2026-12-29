@@ -28,7 +28,7 @@
     .line:last-child{border-bottom:0}
     .line-main{min-width:0}
     .line-title{font-weight:600;overflow-wrap:anywhere}
-    .muted,small{color:#9ca3af}
+    small{color:#9ca3af}
     .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
     .tier{background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:14px}
     .tier.recommended{border-color:#0ea5e9}
@@ -50,18 +50,24 @@
       <p class="notice">Monte uma proposta de materiais e mão de obra para comparar os níveis de preço.</p>
     </header>
 
+    <section class="card" aria-labelledby="client-heading">
+      <h2 id="client-heading">1 · Cliente</h2>
+      <label for="cli">Nome do cliente</label>
+      <input id="cli" type="text" autocomplete="name" placeholder="Nome do cliente">
+    </section>
+
     <section class="card" aria-labelledby="material-heading">
-      <h2 id="material-heading">Material</h2>
+      <h2 id="material-heading">2 · Material</h2>
       <div class="controls">
         <label for="sku">Produto<select id="sku"></select></label>
         <label for="q">Quantidade<input id="q" type="number" value="1" min="1" step="1" inputmode="numeric"></label>
       </div>
-      <div class="actions"><button id="add-material" type="button">+ Adicionar material</button></div>
+      <div class="actions"><button id="add-material" type="button">+ Adicionar material</button><button id="clear" class="secondary" type="button">Limpar</button></div>
       <div id="its" aria-live="polite"></div>
     </section>
 
     <section class="card" aria-labelledby="labor-heading">
-      <h2 id="labor-heading">Mão de obra</h2>
+      <h2 id="labor-heading">3 · Mão de obra</h2>
       <div class="controls">
         <label for="lb">Serviço<select id="lb"></select></label>
         <label for="lq">Quantidade<input id="lq" type="number" value="1" min="1" step="1" inputmode="numeric"></label>
@@ -71,13 +77,13 @@
     </section>
 
     <section class="card" aria-labelledby="result-heading">
-      <h2 id="result-heading">Resultado</h2>
-      <div class="actions"><button id="calculate" type="button">Calcular</button><button id="save" class="secondary" type="button">Salvar proposta</button></div>
+      <h2 id="result-heading">4 · Resultado</h2>
+      <div class="actions"><button id="calculate" type="button">Calcular</button><button id="save" class="secondary" type="button">Salvar</button></div>
       <div id="res" aria-live="polite"><p class="notice">Adicione materiais e calcule para ver os valores.</p></div>
     </section>
 
     <section class="card" aria-labelledby="saved-heading">
-      <h2 id="saved-heading">Propostas salvas</h2>
+      <h2 id="saved-heading">5 · Salvas</h2>
       <div id="ls"></div>
     </section>
   </main>
@@ -119,8 +125,18 @@
 
     function loadProposals() {
       try {
-        const stored = JSON.parse(localStorage.getItem("ivt_prop") || "[]");
-        return Array.isArray(stored) ? stored : [];
+        let stored = localStorage.getItem("ivt_p");
+        if (stored === null) stored = localStorage.getItem("ivt_prop") || "[]";
+        const parsed = JSON.parse(stored);
+        if (!Array.isArray(parsed)) return [];
+        return parsed.map(function (proposal) {
+          return {
+            date: proposal.d || proposal.date || "",
+            name: proposal.nm || proposal.name || "",
+            total: Number(proposal.t ?? proposal.total ?? 0),
+            itemCount: Number(proposal.itemCount || 0)
+          };
+        });
       } catch (error) {
         console.error("Não foi possível ler as propostas salvas.", error);
         return [];
@@ -166,12 +182,16 @@
       return row;
     }
 
+    function showNotice(message) {
+      const notice = document.createElement("p");
+      notice.className = "notice";
+      notice.textContent = message;
+      document.getElementById("res").replaceChildren(notice);
+    }
+
     function invalidateCalculation() {
       currentCalculation = null;
-      document.getElementById("res").replaceChildren(Object.assign(document.createElement("p"), {
-        className: "notice",
-        textContent: "Lista alterada. Calcule novamente para atualizar os valores."
-      }));
+      showNotice("Lista alterada. Calcule novamente para atualizar os valores.");
     }
 
     function renderItems() {
@@ -225,6 +245,14 @@
       renderItems();
     }
 
+    function clearItems() {
+      items.length = 0;
+      labor.length = 0;
+      currentCalculation = null;
+      renderItems();
+      showNotice("Adicione materiais e calcule para ver os valores.");
+    }
+
     function renderCalculation(calculation) {
       const result = document.getElementById("res");
       result.replaceChildren();
@@ -238,7 +266,7 @@
         const card = document.createElement("article");
         card.className = "tier" + (index === 1 ? " recommended" : "");
         const heading = document.createElement("h3");
-        heading.textContent = tier.name + (index === 1 ? " — Recomendada" : "");
+        heading.textContent = tier.name + (index === 1 ? " ★ Recomendada" : "");
         const price = document.createElement("div");
         price.className = "price";
         price.textContent = money(tier.total);
@@ -257,10 +285,7 @@
       const laborCost = labor.reduce(function (sum, item) { return sum + item.q * item.v; }, 0);
       if (material <= 0) {
         currentCalculation = null;
-        document.getElementById("res").replaceChildren(Object.assign(document.createElement("p"), {
-          className: "notice",
-          textContent: "Adicione pelo menos um material antes de calcular."
-        }));
+        showNotice("Adicione pelo menos um material antes de calcular.");
         return;
       }
       const cost = material + laborCost;
@@ -295,12 +320,12 @@
         const top = document.createElement("div");
         top.className = "saved-top";
         const summary = document.createElement("strong");
-        summary.textContent = proposal.date + " — " + money(proposal.total);
+        summary.textContent = proposal.date + (proposal.name ? " · " + proposal.name : "") + " — " + money(proposal.total);
         const remove = document.createElement("button");
         remove.className = "remove";
         remove.type = "button";
         remove.textContent = "Excluir";
-        remove.setAttribute("aria-label", "Excluir proposta de " + proposal.date);
+        remove.setAttribute("aria-label", "Excluir proposta de " + (proposal.name || proposal.date));
         remove.addEventListener("click", function () {
           proposals.splice(index, 1);
           persistProposals();
@@ -308,7 +333,7 @@
         top.append(summary, remove);
         const detail = document.createElement("p");
         detail.className = "saved-detail";
-        detail.textContent = proposal.itemCount + " item(ns) · preço Profissional";
+        detail.textContent = (proposal.itemCount ? proposal.itemCount + " item(ns) · " : "") + "preço Profissional";
         entry.append(top, detail);
         list.appendChild(entry);
       });
@@ -316,7 +341,9 @@
 
     function persistProposals() {
       try {
-        localStorage.setItem("ivt_prop", JSON.stringify(proposals));
+        localStorage.setItem("ivt_p", JSON.stringify(proposals.map(function (proposal) {
+          return { d: proposal.date, nm: proposal.name, t: proposal.total, itemCount: proposal.itemCount };
+        })));
         renderProposals();
       } catch (error) {
         console.error("Não foi possível salvar as propostas.", error);
@@ -331,14 +358,17 @@
       }
       proposals.push({
         date: new Date().toLocaleDateString("pt-BR"),
+        name: document.getElementById("cli").value.trim(),
         itemCount: items.length + labor.length,
         total: Number(currentCalculation.tiers[1].total.toFixed(2))
       });
       persistProposals();
+      alert("Proposta salva.");
     }
 
     document.getElementById("add-material").addEventListener("click", addMaterial);
     document.getElementById("add-labor").addEventListener("click", addLabor);
+    document.getElementById("clear").addEventListener("click", clearItems);
     document.getElementById("calculate").addEventListener("click", calculate);
     document.getElementById("save").addEventListener("click", saveProposal);
     renderSelects();
