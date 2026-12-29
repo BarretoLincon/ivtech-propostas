@@ -1,1 +1,349 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <title>IV Tech — Propostas</title>
+  <style>
+    :root{color-scheme:dark;font-family:Arial,sans-serif;background:#0d1117;color:#e6edf3;font-synthesis:none;text-rendering:optimizeLegibility}
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px 16px 40px}
+    main{max-width:760px;margin:0 auto}
+    h1{font-size:22px;margin:0 0 6px}
+    h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#22d3ee;margin:0 0 14px}
+    p{line-height:1.5;color:#9ca3af}
+    .card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin:0 0 16px}
+    .controls{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px;align-items:end}
+    label{display:block;font-size:13px;color:#c9d1d9}
+    input,select{display:block;width:100%;margin-top:6px;padding:10px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;font:inherit}
+    button{padding:10px 14px;border:0;border-radius:8px;background:#0ea5e9;color:#fff;font-weight:700;font:inherit;cursor:pointer}
+    button:hover{background:#0284c7}
+    button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+    button.secondary{background:#30363d;color:#e6edf3}
+    button.remove{background:transparent;color:#fca5a5;padding:6px 8px}
+    .actions{margin-top:12px}
+    .actions button+button{margin-left:8px}
+    .line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #1f2937}
+    .line:last-child{border-bottom:0}
+    .line-main{min-width:0}
+    .line-title{font-weight:600;overflow-wrap:anywhere}
+    .muted,small{color:#9ca3af}
+    .result-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+    .tier{background:#0d1117;border:1px solid #30363d;border-radius:10px;padding:14px}
+    .tier.recommended{border-color:#0ea5e9}
+    .tier h3{font-size:14px;margin:0 0 8px;color:#22d3ee}
+    .price{font-size:23px;font-weight:800;margin:8px 0}
+    .tier p{font-size:13px;margin:5px 0}
+    .notice{font-size:14px;color:#9ca3af;margin:4px 0}
+    .saved{padding:10px 0;border-bottom:1px solid #1f2937}
+    .saved:last-child{border-bottom:0}
+    .saved-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .saved-detail{font-size:13px;color:#9ca3af;margin:5px 0 0}
+    @media(max-width:520px){body{padding:18px 12px 32px}.controls{grid-template-columns:minmax(0,1fr) 84px}.card{padding:14px}}
+  </style>
+</head>
+<body>
+  <main>
+    <header class="card">
+      <h1>IV Tech Solutions</h1>
+      <p class="notice">Monte uma proposta de materiais e mão de obra para comparar os níveis de preço.</p>
+    </header>
 
+    <section class="card" aria-labelledby="material-heading">
+      <h2 id="material-heading">Material</h2>
+      <div class="controls">
+        <label for="sku">Produto<select id="sku"></select></label>
+        <label for="q">Quantidade<input id="q" type="number" value="1" min="1" step="1" inputmode="numeric"></label>
+      </div>
+      <div class="actions"><button id="add-material" type="button">+ Adicionar material</button></div>
+      <div id="its" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="labor-heading">
+      <h2 id="labor-heading">Mão de obra</h2>
+      <div class="controls">
+        <label for="lb">Serviço<select id="lb"></select></label>
+        <label for="lq">Quantidade<input id="lq" type="number" value="1" min="1" step="1" inputmode="numeric"></label>
+      </div>
+      <div class="actions"><button id="add-labor" type="button">+ Adicionar serviço</button></div>
+      <div id="lbs" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="result-heading">
+      <h2 id="result-heading">Resultado</h2>
+      <div class="actions"><button id="calculate" type="button">Calcular</button><button id="save" class="secondary" type="button">Salvar proposta</button></div>
+      <div id="res" aria-live="polite"><p class="notice">Adicione materiais e calcule para ver os valores.</p></div>
+    </section>
+
+    <section class="card" aria-labelledby="saved-heading">
+      <h2 id="saved-heading">Propostas salvas</h2>
+      <div id="ls"></div>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+    const CAT = [
+      ["VP-MVW3040", "Vídeo porteiro Wi-Fi MVW 3040+", 1230],
+      ["FEC-MFD7001D", "Fechadura inteligente MFD 7001 D", 868.7],
+      ["CTR-MCA1002", "Central automação MCA 1002", 171.97],
+      ["RED-TWIBIAX", "Roteador Twibi Force AX", 506.49],
+      ["CAM-IM4-3MP", "Câmera IP sem fio IM4 3MP", 250],
+      ["SD-32GB", "Micro SD 32GB gravação contínua", 199.87],
+      ["SS1530MFW", "Facial SS 1530 MF W", 1160.72],
+      ["SS1520W", "Facial SS 1520 W", 799],
+      ["TVIP2210", "Terminal interno TVIP 2210", 602.54],
+      ["FE20150", "Eletroímã FE 20150", 342.47]
+    ];
+    const LAB = [
+      ["Ponto de acesso (até 20 m)", 500], ["Ponto CFTV", 220], ["Cabo aparente (m)", 12],
+      ["Cabo embutido (m)", 45], ["Motor deslizante", 900], ["Motor basculante", 850],
+      ["Motor pivotante", 1200], ["Central de cerca", 450], ["Central de alarme", 350],
+      ["Sensor de alarme", 120], ["Fechadura", 280], ["Leitor", 220], ["Interfone", 300],
+      ["Configuração + treinamento", 250], ["Projeto / visita", 350]
+    ];
+    const MARKUPS = [["Essencial", 0.3333, 0.25], ["Profissional", 0.45, 0.32], ["Blindado", 0.67, 0.40]];
+    const items = [];
+    const labor = [];
+    let currentCalculation = null;
+    let proposals = loadProposals();
+
+    function money(value) {
+      return (Number(value) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function percent(value) {
+      return (value * 100).toFixed(1).replace(".", ",") + "%";
+    }
+
+    function loadProposals() {
+      try {
+        const stored = JSON.parse(localStorage.getItem("ivt_prop") || "[]");
+        return Array.isArray(stored) ? stored : [];
+      } catch (error) {
+        console.error("Não foi possível ler as propostas salvas.", error);
+        return [];
+      }
+    }
+
+    function populateSelect(select, options, labelForOption) {
+      options.forEach(function (option, index) {
+        const element = document.createElement("option");
+        element.value = String(index);
+        element.textContent = labelForOption(option);
+        select.appendChild(element);
+      });
+    }
+
+    function renderSelects() {
+      populateSelect(document.getElementById("sku"), CAT, function (item) {
+        return item[1] + " — " + money(item[2]);
+      });
+      populateSelect(document.getElementById("lb"), LAB, function (item) {
+        return item[0] + " — " + money(item[1]);
+      });
+    }
+
+    function makeLine(title, detail, onRemove) {
+      const row = document.createElement("div");
+      row.className = "line";
+      const main = document.createElement("div");
+      main.className = "line-main";
+      const name = document.createElement("div");
+      name.className = "line-title";
+      name.textContent = title;
+      const amount = document.createElement("small");
+      amount.textContent = detail;
+      main.append(name, amount);
+      const remove = document.createElement("button");
+      remove.className = "remove";
+      remove.type = "button";
+      remove.textContent = "Remover";
+      remove.setAttribute("aria-label", "Remover " + title);
+      remove.addEventListener("click", onRemove);
+      row.append(main, remove);
+      return row;
+    }
+
+    function invalidateCalculation() {
+      currentCalculation = null;
+      document.getElementById("res").replaceChildren(Object.assign(document.createElement("p"), {
+        className: "notice",
+        textContent: "Lista alterada. Calcule novamente para atualizar os valores."
+      }));
+    }
+
+    function renderItems() {
+      const materialList = document.getElementById("its");
+      const laborList = document.getElementById("lbs");
+      materialList.replaceChildren();
+      laborList.replaceChildren();
+      items.forEach(function (item, index) {
+        materialList.appendChild(makeLine(item.q + "× " + item.n, money(item.q * item.c), function () {
+          items.splice(index, 1);
+          invalidateCalculation();
+          renderItems();
+        }));
+      });
+      labor.forEach(function (item, index) {
+        laborList.appendChild(makeLine(item.q + "× " + item.n, money(item.q * item.v), function () {
+          labor.splice(index, 1);
+          invalidateCalculation();
+          renderItems();
+        }));
+      });
+    }
+
+    function quantityFrom(inputId) {
+      const input = document.getElementById(inputId);
+      const quantity = Number(input.value);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        input.setCustomValidity("Informe uma quantidade inteira maior que zero.");
+        input.reportValidity();
+        input.setCustomValidity("");
+        return null;
+      }
+      return quantity;
+    }
+
+    function addMaterial() {
+      const quantity = quantityFrom("q");
+      if (quantity === null) return;
+      const product = CAT[Number(document.getElementById("sku").value)];
+      items.push({ n: product[1], q: quantity, c: product[2] });
+      invalidateCalculation();
+      renderItems();
+    }
+
+    function addLabor() {
+      const quantity = quantityFrom("lq");
+      if (quantity === null) return;
+      const service = LAB[Number(document.getElementById("lb").value)];
+      labor.push({ n: service[0], q: quantity, v: service[1] });
+      invalidateCalculation();
+      renderItems();
+    }
+
+    function renderCalculation(calculation) {
+      const result = document.getElementById("res");
+      result.replaceChildren();
+      const summary = document.createElement("p");
+      summary.className = "notice";
+      summary.textContent = "Material: " + money(calculation.material) + " · Mão de obra: " + money(calculation.labor) + " · Custo total: " + money(calculation.cost) + " (margem estimada, sem custo-hora).";
+      result.appendChild(summary);
+      const grid = document.createElement("div");
+      grid.className = "result-grid";
+      calculation.tiers.forEach(function (tier, index) {
+        const card = document.createElement("article");
+        card.className = "tier" + (index === 1 ? " recommended" : "");
+        const heading = document.createElement("h3");
+        heading.textContent = tier.name + (index === 1 ? " — Recomendada" : "");
+        const price = document.createElement("div");
+        price.className = "price";
+        price.textContent = money(tier.total);
+        const margin = document.createElement("p");
+        margin.textContent = "Margem: " + percent(tier.margin) + " (piso " + percent(tier.floor) + ")";
+        const discount = document.createElement("p");
+        discount.textContent = tier.discount > 0 ? "Desconto máximo: " + percent(tier.discount) : "Sem espaço para desconto no piso definido";
+        card.append(heading, price, margin, discount);
+        grid.appendChild(card);
+      });
+      result.appendChild(grid);
+    }
+
+    function calculate() {
+      const material = items.reduce(function (sum, item) { return sum + item.q * item.c; }, 0);
+      const laborCost = labor.reduce(function (sum, item) { return sum + item.q * item.v; }, 0);
+      if (material <= 0) {
+        currentCalculation = null;
+        document.getElementById("res").replaceChildren(Object.assign(document.createElement("p"), {
+          className: "notice",
+          textContent: "Adicione pelo menos um material antes de calcular."
+        }));
+        return;
+      }
+      const cost = material + laborCost;
+      const tiers = MARKUPS.map(function (entry) {
+        const total = material * (1 + entry[1]) + laborCost;
+        const floorPrice = cost / (1 - entry[2]);
+        return {
+          name: entry[0],
+          total: total,
+          margin: (total - cost) / total,
+          floor: entry[2],
+          discount: total > floorPrice ? 1 - floorPrice / total : 0
+        };
+      });
+      currentCalculation = { material: material, labor: laborCost, cost: cost, tiers: tiers };
+      renderCalculation(currentCalculation);
+    }
+
+    function renderProposals() {
+      const list = document.getElementById("ls");
+      list.replaceChildren();
+      if (proposals.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "notice";
+        empty.textContent = "Nenhuma proposta salva.";
+        list.appendChild(empty);
+        return;
+      }
+      proposals.forEach(function (proposal, index) {
+        const entry = document.createElement("div");
+        entry.className = "saved";
+        const top = document.createElement("div");
+        top.className = "saved-top";
+        const summary = document.createElement("strong");
+        summary.textContent = proposal.date + " — " + money(proposal.total);
+        const remove = document.createElement("button");
+        remove.className = "remove";
+        remove.type = "button";
+        remove.textContent = "Excluir";
+        remove.setAttribute("aria-label", "Excluir proposta de " + proposal.date);
+        remove.addEventListener("click", function () {
+          proposals.splice(index, 1);
+          persistProposals();
+        });
+        top.append(summary, remove);
+        const detail = document.createElement("p");
+        detail.className = "saved-detail";
+        detail.textContent = proposal.itemCount + " item(ns) · preço Profissional";
+        entry.append(top, detail);
+        list.appendChild(entry);
+      });
+    }
+
+    function persistProposals() {
+      try {
+        localStorage.setItem("ivt_prop", JSON.stringify(proposals));
+        renderProposals();
+      } catch (error) {
+        console.error("Não foi possível salvar as propostas.", error);
+        alert("Não foi possível atualizar as propostas salvas neste navegador.");
+      }
+    }
+
+    function saveProposal() {
+      if (!currentCalculation) {
+        alert("Calcule a proposta atual antes de salvar.");
+        return;
+      }
+      proposals.push({
+        date: new Date().toLocaleDateString("pt-BR"),
+        itemCount: items.length + labor.length,
+        total: Number(currentCalculation.tiers[1].total.toFixed(2))
+      });
+      persistProposals();
+    }
+
+    document.getElementById("add-material").addEventListener("click", addMaterial);
+    document.getElementById("add-labor").addEventListener("click", addLabor);
+    document.getElementById("calculate").addEventListener("click", calculate);
+    document.getElementById("save").addEventListener("click", saveProposal);
+    renderSelects();
+    renderItems();
+    renderProposals();
+  </script>
+</body>
+</html>
