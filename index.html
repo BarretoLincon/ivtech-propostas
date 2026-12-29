@@ -49,13 +49,11 @@
       <h1>IV Tech Solutions</h1>
       <p class="notice">Monte uma proposta de materiais e mão de obra para comparar os níveis de preço.</p>
     </header>
-
     <section class="card" aria-labelledby="client-heading">
       <h2 id="client-heading">1 · Cliente</h2>
       <label for="cli">Nome do cliente</label>
       <input id="cli" type="text" autocomplete="name" placeholder="Nome do cliente">
     </section>
-
     <section class="card" aria-labelledby="material-heading">
       <h2 id="material-heading">2 · Material</h2>
       <div class="controls">
@@ -65,7 +63,6 @@
       <div class="actions"><button id="add-material" type="button">+ Adicionar material</button><button id="clear" class="secondary" type="button">Limpar</button></div>
       <div id="its" aria-live="polite"></div>
     </section>
-
     <section class="card" aria-labelledby="labor-heading">
       <h2 id="labor-heading">3 · Mão de obra</h2>
       <div class="controls">
@@ -75,38 +72,29 @@
       <div class="actions"><button id="add-labor" type="button">+ Adicionar serviço</button></div>
       <div id="lbs" aria-live="polite"></div>
     </section>
-
     <section class="card" aria-labelledby="result-heading">
       <h2 id="result-heading">4 · Resultado</h2>
       <div class="actions"><button id="calculate" type="button">Calcular</button><button id="save" class="secondary" type="button">Salvar</button></div>
       <div id="res" aria-live="polite"><p class="notice">Adicione materiais e calcule para ver os valores.</p></div>
     </section>
-
     <section class="card" aria-labelledby="saved-heading">
       <h2 id="saved-heading">5 · Salvas</h2>
       <div id="ls"></div>
     </section>
   </main>
-
   <script>
     "use strict";
     const CAT = [
-      ["VP-MVW3040", "Vídeo porteiro Wi-Fi MVW 3040+", 1230],
-      ["FEC-MFD7001D", "Fechadura inteligente MFD 7001 D", 868.7],
-      ["CTR-MCA1002", "Central automação MCA 1002", 171.97],
-      ["RED-TWIBIAX", "Roteador Twibi Force AX", 506.49],
-      ["CAM-IM4-3MP", "Câmera IP sem fio IM4 3MP", 250],
-      ["SD-32GB", "Micro SD 32GB gravação contínua", 199.87],
-      ["SS1530MFW", "Facial SS 1530 MF W", 1160.72],
-      ["SS1520W", "Facial SS 1520 W", 799],
-      ["TVIP2210", "Terminal interno TVIP 2210", 602.54],
-      ["FE20150", "Eletroímã FE 20150", 342.47]
+      ["VP-MVW3040", "Vídeo porteiro Wi-Fi MVW 3040+", 1230], ["FEC-MFD7001D", "Fechadura inteligente MFD 7001 D", 868.7],
+      ["CTR-MCA1002", "Central automação MCA 1002", 171.97], ["RED-TWIBIAX", "Roteador Twibi Force AX", 506.49],
+      ["CAM-IM4-3MP", "Câmera IP sem fio IM4 3MP", 250], ["SD-32GB", "Micro SD 32GB gravação contínua", 199.87],
+      ["SS1530MFW", "Facial SS 1530 MF W", 1160.72], ["SS1520W", "Facial SS 1520 W", 799],
+      ["TVIP2210", "Terminal interno TVIP 2210", 602.54], ["FE20150", "Eletroímã FE 20150", 342.47]
     ];
     const LAB = [
-      ["Ponto de acesso (até 20 m)", 500], ["Ponto CFTV", 220], ["Cabo aparente (m)", 12],
-      ["Cabo embutido (m)", 45], ["Motor deslizante", 900], ["Motor basculante", 850],
-      ["Motor pivotante", 1200], ["Central de cerca", 450], ["Central de alarme", 350],
-      ["Sensor de alarme", 120], ["Fechadura", 280], ["Leitor", 220], ["Interfone", 300],
+      ["Ponto de acesso (até 20 m)", 500], ["Ponto CFTV", 220], ["Cabo aparente (m)", 12], ["Cabo embutido (m)", 45],
+      ["Motor deslizante", 900], ["Motor basculante", 850], ["Motor pivotante", 1200], ["Central de cerca", 450],
+      ["Central de alarme", 350], ["Sensor de alarme", 120], ["Fechadura", 280], ["Leitor", 220], ["Interfone", 300],
       ["Configuração + treinamento", 250], ["Projeto / visita", 350]
     ];
     const MARKUPS = [["Essencial", 0.3333, 0.25], ["Profissional", 0.45, 0.32], ["Blindado", 0.67, 0.40]];
@@ -118,11 +106,9 @@
     function money(value) {
       return (Number(value) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
-
     function percent(value) {
       return (value * 100).toFixed(1).replace(".", ",") + "%";
     }
-
     function loadProposals() {
       try {
         let stored = localStorage.getItem("ivt_p");
@@ -142,7 +128,6 @@
         return [];
       }
     }
-
     function populateSelect(select, options, labelForOption) {
       options.forEach(function (option, index) {
         const element = document.createElement("option");
@@ -151,16 +136,10 @@
         select.appendChild(element);
       });
     }
-
     function renderSelects() {
-      populateSelect(document.getElementById("sku"), CAT, function (item) {
-        return item[1] + " — " + money(item[2]);
-      });
-      populateSelect(document.getElementById("lb"), LAB, function (item) {
-        return item[0] + " — " + money(item[1]);
-      });
+      populateSelect(document.getElementById("sku"), CAT, function (item) { return item[1] + " — " + money(item[2]); });
+      populateSelect(document.getElementById("lb"), LAB, function (item) { return item[0] + " — " + money(item[1]); });
     }
-
     function makeLine(title, detail, onRemove) {
       const row = document.createElement("div");
       row.className = "line";
@@ -181,19 +160,16 @@
       row.append(main, remove);
       return row;
     }
-
     function showNotice(message) {
       const notice = document.createElement("p");
       notice.className = "notice";
       notice.textContent = message;
       document.getElementById("res").replaceChildren(notice);
     }
-
     function invalidateCalculation() {
       currentCalculation = null;
       showNotice("Lista alterada. Calcule novamente para atualizar os valores.");
     }
-
     function renderItems() {
       const materialList = document.getElementById("its");
       const laborList = document.getElementById("lbs");
@@ -214,7 +190,6 @@
         }));
       });
     }
-
     function quantityFrom(inputId) {
       const input = document.getElementById(inputId);
       const quantity = Number(input.value);
@@ -226,7 +201,6 @@
       }
       return quantity;
     }
-
     function addMaterial() {
       const quantity = quantityFrom("q");
       if (quantity === null) return;
@@ -235,7 +209,6 @@
       invalidateCalculation();
       renderItems();
     }
-
     function addLabor() {
       const quantity = quantityFrom("lq");
       if (quantity === null) return;
@@ -244,7 +217,6 @@
       invalidateCalculation();
       renderItems();
     }
-
     function clearItems() {
       items.length = 0;
       labor.length = 0;
@@ -252,7 +224,6 @@
       renderItems();
       showNotice("Adicione materiais e calcule para ver os valores.");
     }
-
     function renderCalculation(calculation) {
       const result = document.getElementById("res");
       result.replaceChildren();
@@ -279,7 +250,6 @@
       });
       result.appendChild(grid);
     }
-
     function calculate() {
       const material = items.reduce(function (sum, item) { return sum + item.q * item.c; }, 0);
       const laborCost = labor.reduce(function (sum, item) { return sum + item.q * item.v; }, 0);
@@ -292,18 +262,11 @@
       const tiers = MARKUPS.map(function (entry) {
         const total = material * (1 + entry[1]) + laborCost;
         const floorPrice = cost / (1 - entry[2]);
-        return {
-          name: entry[0],
-          total: total,
-          margin: (total - cost) / total,
-          floor: entry[2],
-          discount: total > floorPrice ? 1 - floorPrice / total : 0
-        };
+        return { name: entry[0], total: total, margin: (total - cost) / total, floor: entry[2], discount: total > floorPrice ? 1 - floorPrice / total : 0 };
       });
       currentCalculation = { material: material, labor: laborCost, cost: cost, tiers: tiers };
       renderCalculation(currentCalculation);
     }
-
     function renderProposals() {
       const list = document.getElementById("ls");
       list.replaceChildren();
@@ -338,19 +301,19 @@
         list.appendChild(entry);
       });
     }
-
     function persistProposals() {
       try {
         localStorage.setItem("ivt_p", JSON.stringify(proposals.map(function (proposal) {
           return { d: proposal.date, nm: proposal.name, t: proposal.total, itemCount: proposal.itemCount };
         })));
         renderProposals();
+        return true;
       } catch (error) {
         console.error("Não foi possível salvar as propostas.", error);
         alert("Não foi possível atualizar as propostas salvas neste navegador.");
+        return false;
       }
     }
-
     function saveProposal() {
       if (!currentCalculation) {
         alert("Calcule a proposta atual antes de salvar.");
@@ -362,10 +325,8 @@
         itemCount: items.length + labor.length,
         total: Number(currentCalculation.tiers[1].total.toFixed(2))
       });
-      persistProposals();
-      alert("Proposta salva.");
+      if (persistProposals()) alert("Proposta salva.");
     }
-
     document.getElementById("add-material").addEventListener("click", addMaterial);
     document.getElementById("add-labor").addEventListener("click", addLabor);
     document.getElementById("clear").addEventListener("click", clearItems);
